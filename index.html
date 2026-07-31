@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LCD Defender · 80 — World Update</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%239FB06C'/%3E%3Ccircle cx='16' cy='11' r='4' fill='%232E3B1D'/%3E%3Crect x='11' y='16' width='10' height='11' rx='2' fill='%232E3B1D'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+<div class="game-shell" id="game-shell">
+  <div class="viewport" id="viewport">
+    <canvas id="game-canvas" class="world-canvas" aria-hidden="true"></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <div class="hud" id="hud">
+      <div class="hud__row">
+        <div class="hud__cluster">
+          <div class="hud__stat">
+            <span class="hud__label">HP</span>
+            <span class="hud__value" id="hp-value">100</span><span class="hud__shield" id="hp-shield-value" hidden>+0</span>
+            <div class="hud__hp-bar" aria-hidden="true"><div class="hud__hp-bar-fill" id="hp-bar-fill"></div></div>
+          </div>
+          <div class="hud__stat"><span class="hud__label">Round</span><span class="hud__value" id="round-value">1</span></div>
+          <div class="hud__stat"><span class="hud__label">Score</span><span class="hud__value" id="score-value">0</span></div>
+          <div class="hud__stat"><span class="hud__label">Weapon</span><span class="hud__value" id="weapon-value">Pistol</span></div>
+          <div class="hud__stat"><span class="hud__label">Enemies</span><span class="hud__value" id="enemies-left-value">5</span></div>
+          <div class="hud__stat sandbox-only" hidden><span class="hud__label">Coins</span><span class="hud__value" id="coins-value">0</span></div>
+          <div class="hud__stat hud__stat--build"><span class="hud__label">Build</span><span class="hud__value" id="build-archetype-value">&mdash;</span></div>
+        </div>
+        <div class="hud__controls">
+          <button class="btn btn--round btn--small" id="btn-toggle-panel" type="button" title="Show/hide side panel" aria-label="Show or hide the side panel" aria-pressed="true">
+            <span aria-hidden="true">▤</span>
+          </button>
+          <button class="btn btn--round btn--small" id="btn-toggle-minimap" type="button" title="Show/hide minimap" aria-label="Show or hide the minimap" aria-pressed="true">
+            <span aria-hidden="true">▦</span>
+          </button>
+          <button class="btn btn--round btn--small" id="btn-toggle-dmgnum" type="button" title="Show/hide damage numbers" aria-label="Show or hide damage numbers" aria-pressed="true">
+            <span aria-hidden="true">#</span>
+          </button>
+          <button class="btn btn--round btn--small sandbox-only" id="btn-build-toggle" type="button" title="Toggle build mode (B)" aria-label="Toggle build mode" aria-pressed="false" hidden>
+            <span aria-hidden="true">▦</span>
+          </button>
+          <button class="btn btn--round btn--small sandbox-only" id="btn-craft-toggle" type="button" title="Open crafting (C)" aria-label="Open crafting" hidden>
+            <span aria-hidden="true">⚒</span>
+          </button>
+          <button class="btn btn--round btn--small sandbox-only" id="btn-shop-toggle" type="button" title="Shop (U)" aria-label="Open the shop" hidden>
+            <span aria-hidden="true">$</span>
+          </button>
+          <button class="btn btn--round btn--small" id="btn-fullscreen" type="button" title="Fullscreen" aria-label="Toggle fullscreen">
+            <span aria-hidden="true">⛶</span>
+          </button>
+          <button class="btn btn--round btn--small" id="btn-mute" type="button" title="Mute audio" aria-label="Mute audio" aria-pressed="false">
+            <span aria-hidden="true" id="mute-icon">♪</span>
+          </button>
+          <button class="btn btn--round btn--small" id="btn-pause" type="button" title="Pause game" aria-label="Pause the game" disabled>
+            <span aria-hidden="true">❚❚</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="boss-bar overlay--hidden" id="boss-bar">
+        <span class="boss-bar__label" id="boss-bar-label">WARDEN</span>
+        <div class="boss-bar__track"><div class="boss-bar__fill" id="boss-bar-fill" style="width:100%"></div></div>
+      </div>
+
+      <canvas id="minimap-canvas" class="minimap" width="160" height="102" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="banner overlay overlay--hidden" id="round-banner" aria-hidden="true">
+      <span class="overlay__title overlay__title--small" id="round-banner-text">ROUND 1</span>
+    </div>
+    <div class="banner banner--map overlay overlay--hidden" id="map-banner" aria-hidden="true">
+      <span class="overlay__title overlay__title--small" id="map-banner-text">DEPOT</span>
+    </div>
+
+    <div class="overlay" id="overlay-start">
+      <h1 class="overlay__title overlay__title--brand">LCD<br>DEFENDER</h1>
+      <p class="overlay__text">
+        WASD/arrow keys or the D-pad move. Aim with the mouse,
+        left-click to shoot, and hold the right mouse button for precision aim.
+        1&ndash;4 switch weapons. Space or Esc pauses.
+      </p>
+      <fieldset class="map-select" id="mode-select">
+        <legend class="map-select__legend">Game mode</legend>
+        <div class="map-select__options">
+          <label class="map-select__option">
+            <input type="radio" name="mode" value="waves" checked>
+            <span>Waves</span>
+          </label>
+          <label class="map-select__option">
+            <input type="radio" name="mode" value="sandbox">
+            <span>Sandbox</span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="map-select" id="map-select">
+        <legend class="map-select__legend">Map</legend>
+        <div class="map-select__options">
+          <label class="map-select__option">
+            <input type="radio" name="map" value="depot" checked>
+            <span>Depot</span>
+          </label>
+          <label class="map-select__option">
+            <input type="radio" name="map" value="ruins">
+            <span>Ruins</span>
+          </label>
+          <label class="map-select__option">
+            <input type="radio" name="map" value="bunker">
+            <span>Bunker</span>
+          </label>
+          <label class="map-select__option">
+            <input type="radio" name="map" value="random">
+            <span>Random</span>
+          </label>
+        </div>
+      </fieldset>
+      <button class="btn btn--primary" id="btn-start" type="button">Start Defense</button>
+    </div>
+
+    <div class="overlay overlay--hidden shop-overlay" id="overlay-shop" tabindex="-1" aria-label="Shop">
+      <h2 class="overlay__title overlay__title--small">Shop</h2>
+      <p class="overlay__text overlay__text--muted">Coins: <span id="shop-coins">0</span></p>
+      <div class="upgrade-choices shop-overlay__offers" id="shop-offers"></div>
+      <div class="shop-overlay__fixed">
+        <button class="btn btn--reroll" id="btn-shop-heal" type="button">Field Aid (8 coins)</button>
+        <button class="btn btn--reroll" id="btn-shop-shield" type="button">Shield Charge (10 coins)</button>
+        <button class="btn btn--reroll" id="btn-shop-reroll" type="button">Reroll (5 coins)</button>
+      </div>
+      <button class="btn btn--primary" id="btn-shop-next-round" type="button">Start Next Round</button>
+      <button class="btn btn--reroll" id="btn-shop-close" type="button">Resume (U/Esc)</button>
+    </div>
+
+    <div class="overlay overlay--hidden" id="overlay-pause">
+      <h2 class="overlay__title overlay__title--small">Paused</h2>
+      <button class="btn btn--primary" id="btn-resume" type="button">Resume</button>
+      <button class="btn btn--reroll" id="btn-quit-pause" type="button">Quit Game</button>
+    </div>
+
+    <div class="overlay overlay--hidden" id="overlay-upgrade" tabindex="-1" aria-label="Choose an upgrade">
+      <h2 class="overlay__title overlay__title--small">Upgrade</h2>
+      <p class="overlay__text overlay__text--muted">Round <span id="upgrade-round-num">2</span> cleared</p>
+      <div class="upgrade-choices" id="upgrade-choices"></div>
+      <button class="btn btn--reroll" id="btn-reroll" type="button">Reroll (R)</button>
+    </div>
+
+    <div class="overlay overlay--hidden" id="overlay-gameover">
+      <h2 class="overlay__title overlay__title--small">Game Over</h2>
+      <p class="overlay__text" id="final-score">Score: 0</p>
+      <p class="overlay__text" id="final-round">Round: 1</p>
+      <p class="overlay__text" id="final-upgrades">Upgrades: 0</p>
+      <p class="overlay__text sandbox-only" id="final-kills" hidden>Enemies killed: 0</p>
+      <p class="overlay__text sandbox-only" id="final-coins" hidden>Coins earned: 0</p>
+      <p class="overlay__text sandbox-only" id="final-sandbox-records" hidden>Sandbox record: 0 killed &middot; 00:00</p>
+      <p class="overlay__text overlay__text--accent" id="new-record" hidden>New record!</p>
+      <button class="btn btn--primary" id="btn-restart" type="button">New Game</button>
+      <button class="btn btn--reroll" id="btn-quit-gameover" type="button">Quit Game</button>
+    </div>
+
+    <div class="overlay overlay--hidden" id="overlay-confirm-quit" role="alertdialog" aria-modal="true" aria-labelledby="confirm-quit-title">
+      <h2 class="overlay__title overlay__title--small" id="confirm-quit-title">Quit the current game?</h2>
+      <button class="btn btn--primary" id="btn-confirm-quit" type="button" aria-label="Quit the current game">Quit</button>
+      <button class="btn btn--reroll" id="btn-cancel-quit" type="button" aria-label="Keep playing, cancel quit">Keep Playing</button>
+    </div>
+
+    <div class="quick-craft sandbox-only" id="quick-craft" aria-label="Crafting" hidden>
+      <button class="quick-craft__close" id="btn-craft-close" type="button" aria-label="Close crafting">&times;</button>
+      <p class="quick-craft__materials">Wood <span id="craft-wood">0</span> &middot; Stone <span id="craft-stone">0</span> &middot; Mineral <span id="craft-mineral">0</span></p>
+      <div class="quick-craft__recipes" id="craft-recipes"></div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="dpad" id="dpad">
+        <button class="dpad__btn dpad__btn--up" data-dir="up" type="button" aria-label="Move up"></button>
+        <button class="dpad__btn dpad__btn--left" data-dir="left" type="button" aria-label="Move left"></button>
+        <div class="dpad__center" aria-hidden="true"></div>
+        <button class="dpad__btn dpad__btn--right" data-dir="right" type="button" aria-label="Move right"></button>
+        <button class="dpad__btn dpad__btn--down" data-dir="down" type="button" aria-label="Move down"></button>
+      </div>
+    </div>
+
+    <div class="joysticks" id="joysticks">
+      <div class="joystick joystick--move" id="joy-move" role="group" aria-label="Movement stick">
+        <div class="joystick__base" aria-hidden="true"></div>
+        <div class="joystick__thumb" id="joy-move-thumb" aria-hidden="true"></div>
+      </div>
+      <div class="joystick joystick--aim" id="joy-aim" role="group" aria-label="Aim and shoot">
+        <div class="joystick__base" aria-hidden="true"></div>
+        <div class="joystick__thumb" id="joy-aim-thumb" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="touch-action-cluster" id="touch-action-cluster">
+      <button class="btn btn--reroll" id="btn-agera" type="button" aria-label="Interact: harvest or pick up">INTERACT</button>
+      <button class="btn btn--reroll" id="btn-touch-build" type="button" aria-label="Toggle build mode" aria-pressed="false">BUILD</button>
+      <button class="btn btn--reroll" id="btn-tool-cycle" type="button" aria-label="Switch tool">TOOL</button>
+    </div>
+    <div class="harvest-progress overlay--hidden" id="harvest-progress" aria-hidden="true">
+      <div class="harvest-progress__fill" id="harvest-progress-fill"></div>
+    </div>
+
+    <div class="controls-legend sandbox-only" id="controls-legend" aria-hidden="true" hidden>
+      <div class="controls-legend__desktop">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>LMB</kbd> Shoot/build</span>
+        <span><kbd>RMB</kbd> Aim</span>
+        <span><kbd>Wheel</kbd> Tool</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>B</kbd> Build</span>
+        <span><kbd>C</kbd> Craft</span>
+        <span><kbd>U</kbd> Shop</span>
+        <span><kbd>1</kbd>&ndash;<kbd>4</kbd> Weapon</span>
+        <span><kbd>Space</kbd> Pause</span>
+      </div>
+      <div class="controls-legend__mobile">
+        <span>Left stick: Move</span>
+        <span>Right stick: Aim/shoot</span>
+        <span>INTERACT: Harvest/pick up</span>
+        <span>TOOL: Switch tool</span>
+        <span>Hotbar: Select tool/block</span>
+        <span>Tap the world: Build</span>
+        <span>CRAFT: Craft items</span>
+        <span>SHOP: Upgrades</span>
+      </div>
+    </div>
+    <button class="btn btn--round btn--small sandbox-only controls-legend__toggle" id="btn-controls-toggle" type="button" title="Show controls" aria-label="Show controls" aria-expanded="false" hidden>?</button>
+
+    <div class="build-hint sandbox-only" id="build-hint" aria-live="polite" hidden></div>
+
+    <div class="hotbar sandbox-only" id="hotbar" role="toolbar" aria-label="Tools and blocks" hidden>
+      <span class="hotbar__materials" id="hotbar-materials" aria-hidden="true"></span>
+      <div class="hotbar__slots" id="hotbar-slots"></div>
+    </div>
+  </div>
+
+  <aside class="build-panel" id="build-panel">
+    <button class="build-panel__collapse" id="btn-collapse-panel" type="button" title="Collapse side panel" aria-label="Collapse the side panel" aria-expanded="true">&times;</button>
+    <section class="panel-card">
+      <h2 class="panel-card__title">Player</h2>
+      <dl class="panel-stats">
+        <dt>HP</dt><dd id="panel-hp">100 / 100</dd>
+        <dt>Move Speed</dt><dd id="panel-speed">145</dd>
+        <dt>Armor</dt><dd id="panel-armor">0</dd>
+        <dt>Round</dt><dd id="panel-round">1</dd>
+        <dt>Score</dt><dd id="panel-score">0</dd>
+      </dl>
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-card__title">Weapon</h2>
+      <dl class="panel-stats">
+        <dt>Name</dt><dd id="panel-weapon-name">Pistol</dd>
+        <dt>Evolution</dt><dd id="panel-weapon-level">None</dd>
+        <dt>Damage</dt><dd id="panel-weapon-damage">30</dd>
+        <dt>Fire Rate</dt><dd id="panel-weapon-firerate">3.6/s</dd>
+        <dt>Bullet Speed</dt><dd id="panel-weapon-bulletspeed">520</dd>
+        <dt>Pellets</dt><dd id="panel-weapon-pellets">1</dd>
+        <dt>Spread</dt><dd id="panel-weapon-spread">0°</dd>
+        <dt>Pierce</dt><dd id="panel-weapon-pierce">0</dd>
+      </dl>
+      <div class="weapon-list" id="weapon-list" role="group" aria-label="Weapon selection"></div>
+    </section>
+
+    <section class="panel-card" id="panel-sandbox" hidden>
+      <h2 class="panel-card__title">Sandbox</h2>
+      <dl class="panel-stats">
+        <dt>Wood</dt><dd id="panel-sandbox-wood">0</dd>
+        <dt>Stone</dt><dd id="panel-sandbox-stone">0</dd>
+        <dt>Mineral</dt><dd id="panel-sandbox-mineral">0</dd>
+        <dt>Tool</dt><dd id="panel-sandbox-tool">None</dd>
+      </dl>
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-card__title">Build</h2>
+      <p class="panel-build-summary" id="panel-build-summary">No clear direction yet</p>
+      <dl class="panel-stats">
+        <div id="row-build-damage" hidden><dt>Damage Bonus</dt><dd id="panel-build-damage">+0%</dd></div>
+        <div id="row-build-firerate" hidden><dt>Fire Rate Bonus</dt><dd id="panel-build-firerate">+0%</dd></div>
+        <div id="row-build-crit" hidden><dt>Critical Chance</dt><dd id="panel-build-crit">0% / 2x</dd></div>
+        <div id="row-build-multishot" hidden><dt>Multishot</dt><dd id="panel-build-multishot">Level 0</dd></div>
+        <div id="row-build-explosive" hidden><dt>Explosive</dt><dd id="panel-build-explosive">0%</dd></div>
+        <div id="row-build-freeze" hidden><dt>Freeze</dt><dd id="panel-build-freeze">0s</dd></div>
+        <div id="row-build-ricochet" hidden><dt>Ricochet</dt><dd id="panel-build-ricochet">0 bounces</dd></div>
+        <div id="row-build-regen" hidden><dt>Regeneration</dt><dd id="panel-build-regen">0 HP/3s</dd></div>
+        <div id="row-build-vampire" hidden><dt>HP per kill</dt><dd id="panel-build-vampire">0 HP</dd></div>
+        <div id="row-build-shield" hidden><dt>Round Shield</dt><dd id="panel-build-shield">0 / 0</dd></div>
+        <div id="row-build-drone" hidden><dt>Drone</dt><dd id="panel-build-drone">Level 0</dd></div>
+        <div id="row-build-secondchance" hidden><dt>Second Chance</dt><dd id="panel-build-secondchance">No</dd></div>
+        <div id="row-build-synergy" hidden><dt>Synergies</dt><dd id="panel-build-synergy">0</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel-card">
+      <h2 class="panel-card__title">Upgrade History</h2>
+      <ul class="upgrade-history" id="upgrade-history">
+        <li class="upgrade-history__empty" id="upgrade-history-empty">No choices yet</li>
+      </ul>
+    </section>
+
+    <section class="panel-card sandbox-only" id="panel-controls" hidden>
+      <h2 class="panel-card__title">Controls</h2>
+      <dl class="panel-stats">
+        <dt>Move</dt><dd>WASD / arrows / left stick</dd>
+        <dt>Shoot</dt><dd>Left-click / place block / right stick</dd>
+        <dt>Aim</dt><dd>Hold right-click / stick direction</dd>
+        <dt>Switch tool</dt><dd>Mouse wheel / hotbar tap / TOOL button</dd>
+        <dt>Harvest / pick up</dt><dd>E / INTERACT button</dd>
+        <dt>Build</dt><dd>B / Build button</dd>
+        <dt>Craft</dt><dd>C / Craft button</dd>
+        <dt>Shop</dt><dd>U / Shop button</dd>
+        <dt>Weapon select</dt><dd>1&ndash;4 / hotbar</dd>
+        <dt>Pause</dt><dd>Space / Esc / Pause button</dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+
+<script src="maps.js"></script>
+<script src="enemies.js"></script>
+<script src="upgrades.js"></script>
+<script src="sandbox.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
